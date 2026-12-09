@@ -185,8 +185,10 @@ export async function runHarnessGlue(
     payload: {
       tools: [
         { name: 'model_gateway', description: '多源小模型路由与 429 兜底', provider: 'local', risk: 'safe' },
-        { name: 'excel_parse', description: '解析 Excel/CSV 并画像列类型', provider: 'local', risk: 'safe' },
-        { name: 'generative_ui_compose', description: '受限 Generative UI 模板拼装', provider: 'local', risk: 'safe' },
+        { name: 'excel_parse', description: '解析 Excel/CSV 全部工作表', provider: 'local', risk: 'safe' },
+        { name: 'sqlite_load', description: '工作表 → sql.js SQLite 表', provider: 'local', risk: 'safe' },
+        { name: 'sqlite_analyze', description: '用 SQL 聚合/JOIN 做分析', provider: 'local', risk: 'safe' },
+        { name: 'generative_ui_compose', description: 'OpenUI Lang 拼装（数值来自 SQL）', provider: 'local', risk: 'safe' },
         { name: 'news_skill', description: '确定性新闻检索 Skill', provider: 'builtin', risk: 'safe' },
         { name: 'chart_sandbox', description: '确定性图表/统计沙箱', provider: 'local', risk: 'safe' },
         { name: 'build_opencode_handoff', description: '升级 OpenCode 交接包', provider: 'local', risk: 'safe' },
@@ -289,14 +291,13 @@ export async function runHarnessGlue(
       payload: {
         id: 'excel_generative_ui',
         name: 'Excel 图文分析',
-        version: '0.1.0',
+        version: '0.2.0',
         provider: 'local',
-        focus: ['parse', 'templates', 'caption_only'],
-        description: '解析表格 → 受限 Generative UI → 小模型只写解读',
+        focus: ['sqlite', 'sql_agg', 'openui', 'caption_only'],
+        description: '全 sheet → SQLite 表 → SQL 查询 → OpenUI；小模型只写解读',
       },
     }))
 
-    // Dynamic import keeps ExcelJS / Chart.js off the critical path for other demos
     const { loadSampleAttachment, parseExcelAttachment } = await import('./excelParse')
     const { buildOpenUiLang, renderGenerativeUiMarkdown } = await import('./generativeUi')
     const { wrapOpenUiLangAsHtml } = await import('./openuiHtml')
@@ -310,27 +311,54 @@ export async function runHarnessGlue(
       payload: {
         id: 'tc-excel-parse',
         name: 'excel_parse',
-        args: { fileName: attachment.fileName, sheetName: attachment.sheetName ?? null },
+        args: { fileName: attachment.fileName },
         risk: 'safe',
         provider: 'local',
       },
     }))
     emit(ev({ type: 'tool_status', payload: { id: 'tc-excel-parse', status: 'running' } }))
     const parsed = await parseExcelAttachment(attachment)
-    await delay(160)
+    await delay(120)
     emit(ev({
       type: 'tool_result',
       payload: {
         tool_call_id: 'tc-excel-parse',
         output: JSON.stringify({
-          sheet: parsed.sheetName,
-          rows: parsed.plan.profile.rowCount,
-          cols: parsed.plan.profile.columnCount,
+          sheets: parsed.sql.tables.map(t => ({ sheet: t.sheetName, table: t.tableName, rows: t.rowCount })),
         }),
-        duration_ms: 160,
-        narration: `已解析 ${parsed.fileName} · ${parsed.plan.profile.rowCount} 行 × ${parsed.plan.profile.columnCount} 列`,
+        duration_ms: 120,
+        narration: `已解析 ${parsed.fileName} · ${parsed.sql.tables.length} 张工作表`,
       },
     }))
+
+    fuse = bumpStep(fuse, 'sqlite_load')
+    attempted.push('sqlite_load')
+    await runTool(
+      emit,
+      'tc-sqlite-load',
+      'sqlite_load',
+      { engine: 'sql.js', tables: parsed.sql.tables.map(t => t.tableName) },
+      parsed.sql.tables.map(t => `${t.tableName}←${t.sheetName}(${t.rowCount})`).join(', '),
+      {
+        durationMs: 140,
+        narration: `sql.js：${parsed.sql.tables.length} 张表已从工作表导入`,
+      },
+    )
+
+    fuse = bumpStep(fuse, 'sqlite_analyze')
+    attempted.push('sqlite_analyze')
+    const analysisSql = parsed.sql.queries.filter(q => /SELECT/i.test(q.sql)).slice(0, 4)
+    await runTool(
+      emit,
+      'tc-sqlite-analyze',
+      'sqlite_analyze',
+      { queries: analysisSql.map(q => q.sql) },
+      analysisSql.map(q => q.sql.replace(/\s+/g, ' ').slice(0, 120)).join('\n'),
+      {
+        durationMs: 160,
+        narration: `已执行 ${parsed.sql.queries.length} 条 SQL（聚合 / GROUP BY / JOIN）`,
+      },
+    )
 
     emit(ev({
       type: 'extension',
@@ -339,6 +367,12 @@ export async function runHarnessGlue(
         data: {
           fileName: parsed.fileName,
           sheetName: parsed.sheetName,
+          engine: 'sql.js',
+          tables: parsed.sql.tables,
+          queries: parsed.sql.queries.map(q => ({
+            sql: q.sql,
+            rowCount: q.rowCount,
+          })),
           rowCount: parsed.plan.profile.rowCount,
           columnCount: parsed.plan.profile.columnCount,
           columns: parsed.plan.profile.columns.map(c => ({
@@ -357,11 +391,11 @@ export async function runHarnessGlue(
       emit,
       'tc-genui',
       'generative_ui_compose',
-      { templates: parsed.plan.blocks.map(b => b.template) },
+      { templates: parsed.plan.blocks.map(b => b.template), source: 'sqlite' },
       parsed.plan.blocks.map(b => b.template).join(', '),
       {
         durationMs: 160,
-        narration: `选用模板：${parsed.plan.blocks.map(b => b.template).join(', ')}（非模型选择）`,
+        narration: `OpenUI 区块由 SQL 结果填充：${parsed.plan.blocks.map(b => b.template).join(', ')}`,
       },
     )
     fuse = resetFailures(fuse)
@@ -429,12 +463,19 @@ export async function runHarnessGlue(
         done: true,
       },
     }))
+    const sqlMd =
+      `### SQLite 表（sql.js）\n\n` +
+      parsed.sql.tables.map(t => `- \`${t.tableName}\` ← sheet **${t.sheetName}** · ${t.rowCount} rows · cols: ${t.columns.join(', ')}`).join('\n') +
+      `\n\n### 分析 SQL\n\n` +
+      analysisSql.map(q => `\`\`\`sql\n${q.sql}\n\`\`\`\n`).join('\n') +
+      `\n### 引擎摘要\n\n\`\`\`\n${parsed.plan.factSheet}\n\`\`\`\n`
+
     emit(ev({
       type: 'artifact',
       payload: {
         id: 'excel-profile-md',
         lang: 'markdown',
-        delta: `### 表格画像\n\n\`\`\`\n${parsed.plan.factSheet}\n\`\`\`\n`,
+        delta: sqlMd,
         done: true,
       },
     }))
@@ -446,16 +487,19 @@ export async function runHarnessGlue(
           framework: 'openui',
           license: 'MIT',
           runtime: '@openuidev/browser-bundle',
+          sqlEngine: 'sql.js',
           fileName: parsed.fileName,
           templates: parsed.plan.blocks.map(b => b.template),
           blockCount: parsed.plan.blocks.length,
+          tableCount: parsed.sql.tables.length,
         },
       },
     }))
 
     await emitText(
       emit,
-      md + '\n\n右侧 **Excel 看板** 由 [OpenUI](https://openui.com) `browser-bundle`（MIT）渲染；本 MVP 不自研 Generative UI 引擎。',
+      md +
+        '\n\n数据路径：**全部工作表 → sql.js(SQLite) 表 → SQL 查询**；右侧看板由 [OpenUI](https://openui.com) browser-bundle 渲染。',
     )
   } else if (route.intent === 'skill_news') {
     emit(ev({

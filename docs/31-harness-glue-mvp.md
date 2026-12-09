@@ -12,8 +12,9 @@ Demo 导航：**Harness Glue**（`#harness-glue`）
 | 能力 | 选用 | License | 说明 |
 |------|------|---------|------|
 | **Generative UI（整体方案）** | [OpenUI](https://github.com/thesysdev/openui) `@openuidev/browser-bundle` | MIT | 官方 browser-bundle（`Renderer` + chat component library）。Excel Skill 只**确定性写出 OpenUI Lang**，经 CDN 在 artifact iframe 中渲染；**不**把 OpenUI React 栈打进 Vite（避免 Vercel OOM） |
-| `.xlsx` 解析 | [ExcelJS](https://github.com/exceljs/exceljs) | MIT | 成熟读写库 |
+| `.xlsx` 解析 | [ExcelJS](https://github.com/exceljs/exceljs) | MIT | 读取**全部工作表** |
 | CSV 解析 | [Papa Parse](https://github.com/mholt/PapaParse) | MIT | 标准 CSV 解析 |
+| **SQL 分析** | [sql.js](https://github.com/sql-js/sql.js) | MIT | 每张工作表 → SQLite 表；KPI / GROUP BY / 跨表 JOIN 用真 SQL |
 | UI / SSE | `@meso.ai/ui` / `@meso.ai/types` | 本仓库 | 消息列表、artifact 右栏、协议状态机 |
 
 > 曾手写 HTML + Chart.js 看板；按「有整体方案就借用」改为直接接入 OpenUI。
@@ -41,13 +42,14 @@ Demo 导航：**Harness Glue**（`#harness-glue`）
          + 小模型只填 Callout 解读
 ```
 
-### Excel → OpenUI 路径
+### Excel → SQLite → OpenUI 路径
 
-1. **解析**：ExcelJS / Papa Parse  
-2. **画像**：列类型 / KPI / 分布（确定性）  
-3. **Generative UI**：`buildOpenUiLang()` 输出 OpenUI Lang（`BarChart` / `LineChart` / `Table` / `Card` / `Callout`）  
-4. **渲染**：`wrapOpenUiLangAsHtml` → Meso `html preview` iframe 加载 `@openuidev/browser-bundle`  
-5. **解读**：Model Gateway 小模型只写 caption
+1. **解析**：ExcelJS 读出**所有 sheet**（CSV → 单表）  
+2. **入库**：sql.js 为每张 sheet `CREATE TABLE` + `INSERT`  
+3. **SQL 分析**：`SUM/AVG/MIN/MAX`、`GROUP BY`、可选跨表 `JOIN`（示例：销售明细 ⋈ 区域目标）  
+4. **Generative UI**：SQL 结果填入 OpenUI Lang（`BarChart` / `LineChart` / `Table` / `Card` / `Callout`）  
+5. **渲染**：`@openuidev/browser-bundle`（CDN）  
+6. **解读**：小模型只写 caption（不编造数值）
 
 ## 目录
 

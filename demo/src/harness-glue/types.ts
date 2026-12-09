@@ -14,6 +14,8 @@ export interface ExcelAttachmentInput {
   buffer?: ArrayBuffer
   matrix?: unknown[][]
   sheetName?: string
+  /** Multi-sheet workbook (preferred — each sheet → SQLite table) */
+  sheets?: Array<{ sheetName: string; matrix: unknown[][] }>
 }
 
 export type ModelProviderId = 'groq' | 'ai_studio' | 'local_stub'

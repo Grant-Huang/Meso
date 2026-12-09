@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from 'react'
 import { marked } from 'marked'
 import { EXAMPLE_PROMPTS } from '../harness-glue/orchestrator'
 import { MODEL_POOL } from '../harness-glue/gateway'
-import { sampleSalesMatrix } from '../harness-glue/excelSkill'
+import { sampleWorkbookSheets } from '../harness-glue/excelSql'
 import type { ExcelAttachmentInput } from '../harness-glue/types'
 
 function loadSampleAttachment(): ExcelAttachmentInput {
-  const sample = sampleSalesMatrix()
-  return { fileName: sample.fileName, sheetName: sample.sheetName, matrix: sample.matrix }
+  const sample = sampleWorkbookSheets()
+  return {
+    fileName: sample.fileName,
+    sheetName: sample.sheets[0]?.sheetName,
+    sheets: sample.sheets,
+  }
 }
 import { useHarnessGlueStream } from '../hooks/useHarnessGlueStream'
 import { useArtifactContext, ARTIFACT_LABELS } from '../components/ArtifactContext'
@@ -93,6 +97,8 @@ function FuseStatusCard({ data }: { data: Record<string, unknown> }) {
 
 function ExcelProfileCard({ data }: { data: Record<string, unknown> }) {
   const cols = (data.columns as Array<{ name: string; kind: string }> | undefined) ?? []
+  const tables = (data.tables as Array<{ tableName: string; sheetName: string; rowCount: number }> | undefined) ?? []
+  const queries = (data.queries as Array<{ sql: string; rowCount: number }> | undefined) ?? []
   return (
     <div style={{
       margin: '8px 0',
@@ -103,11 +109,20 @@ function ExcelProfileCard({ data }: { data: Record<string, unknown> }) {
       fontSize: 12,
     }}>
       <div style={{ fontWeight: 650, marginBottom: 4, color: 'var(--color-accent)' }}>
-        Excel 画像 · {String(data.fileName)}
+        Excel → SQLite · {String(data.fileName)}
       </div>
       <div style={{ color: 'var(--color-text-secondary)' }}>
-        {String(data.sheetName)} · {String(data.rowCount)} 行 × {String(data.columnCount)} 列
+        引擎 {String(data.engine ?? 'sql.js')} · {tables.length || 1} 张表
       </div>
+      {tables.length > 0 && (
+        <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {tables.map(t => (
+            <div key={t.tableName} style={{ color: 'var(--color-text-secondary)', fontSize: 11 }}>
+              <code>{t.tableName}</code> ← {t.sheetName} · {t.rowCount} rows
+            </div>
+          ))}
+        </div>
+      )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
         {cols.map(c => (
           <span key={c.name} style={{
@@ -123,11 +138,11 @@ function ExcelProfileCard({ data }: { data: Record<string, unknown> }) {
           </span>
         ))}
       </div>
-      {Array.isArray(data.templates) ? (
+      {queries.length > 0 && (
         <div style={{ marginTop: 8, fontSize: 11, color: 'var(--color-text-muted)' }}>
-          Generative UI 模板：{(data.templates as string[]).join(' → ')}
+          SQL {queries.filter(q => /SELECT/i.test(q.sql)).length} 条 SELECT · 模板 {(data.templates as string[] | undefined)?.join(' → ') ?? '—'}
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

@@ -1,23 +1,29 @@
 /**
  * Spreadsheet I/O — reuse mature MIT libraries, do not reimplement parsers.
- *   - ExcelJS (MIT): .xlsx / .xls read
+ *   - ExcelJS (MIT): .xlsx read (all worksheets)
  *   - Papa Parse (MIT): CSV
+ *   - sql.js (MIT): SQLite analysis — see excelSql.ts
  */
 import Papa from 'papaparse'
-import { planGenerativeUi, profileMatrix, sampleSalesMatrix } from './excelSkill'
+import { analyzeSheetsWithSql, sampleWorkbookSheets } from './excelSql'
+import type { SheetMatrix, SqlAnalysisResult } from './excelSql'
 import type { ExcelAnalysisPlan } from './excelSkill'
 
 export interface ExcelAttachment {
   fileName: string
   buffer?: ArrayBuffer
+  /** Single-sheet shortcut (sample / CSV) */
   matrix?: unknown[][]
   sheetName?: string
+  /** Multi-sheet workbook */
+  sheets?: SheetMatrix[]
 }
 
 export interface ParsedExcel {
   fileName: string
   sheetName: string
   plan: ExcelAnalysisPlan
+  sql: SqlAnalysisResult
 }
 
 function cellToPrimitive(value: unknown): unknown {
@@ -25,7 +31,6 @@ function cellToPrimitive(value: unknown): unknown {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value
   if (value instanceof Date) return value.toISOString().slice(0, 10)
   if (typeof value === 'object') {
-    // ExcelJS rich text / formula / hyperlink shapes
     const v = value as { text?: string; result?: unknown; richText?: Array<{ text: string }> }
     if (typeof v.result === 'number' || typeof v.result === 'string') return v.result
     if (typeof v.text === 'string') return v.text
@@ -34,25 +39,26 @@ function cellToPrimitive(value: unknown): unknown {
   return String(value)
 }
 
-async function matrixFromXlsx(buffer: ArrayBuffer): Promise<{ sheetName: string; matrix: unknown[][] }> {
-  // Dynamic import keeps ExcelJS out of the demo main chunk / Vercel memory budget
+async function sheetsFromXlsx(buffer: ArrayBuffer): Promise<SheetMatrix[]> {
   const ExcelJS = (await import('exceljs')).default
   const wb = new ExcelJS.Workbook()
-  // exceljs typings expect Node Buffer; ArrayBuffer works in browsers
   await wb.xlsx.load(buffer as never)
-  const sheet = wb.worksheets[0]
-  if (!sheet) return { sheetName: 'Sheet1', matrix: [] }
-
-  const matrix: unknown[][] = []
-  sheet.eachRow({ includeEmpty: false }, (row) => {
-    const cells: unknown[] = []
-    const max = Math.max(row.cellCount, sheet.columnCount || 0)
-    for (let c = 1; c <= max; c++) {
-      cells.push(cellToPrimitive(row.getCell(c).value))
+  const out: SheetMatrix[] = []
+  for (const sheet of wb.worksheets) {
+    const matrix: unknown[][] = []
+    sheet.eachRow({ includeEmpty: false }, (row) => {
+      const cells: unknown[] = []
+      const max = Math.max(row.cellCount, sheet.columnCount || 0)
+      for (let c = 1; c <= max; c++) {
+        cells.push(cellToPrimitive(row.getCell(c).value))
+      }
+      matrix.push(cells)
+    })
+    if (matrix.length) {
+      out.push({ sheetName: sheet.name || `Sheet${out.length + 1}`, matrix })
     }
-    matrix.push(cells)
-  })
-  return { sheetName: sheet.name || 'Sheet1', matrix }
+  }
+  return out
 }
 
 function matrixFromCsv(text: string): unknown[][] {
@@ -67,40 +73,57 @@ function matrixFromCsv(text: string): unknown[][] {
   return parsed.data as unknown[][]
 }
 
-/** Parse upload or sample into an analysis plan. */
+/** Parse upload or sample → SQLite tables → SQL-driven Generative UI plan. */
 export async function parseExcelAttachment(att: ExcelAttachment): Promise<ParsedExcel> {
-  let sheetName = att.sheetName ?? 'Sheet1'
-  let matrix = att.matrix
+  let sheets: SheetMatrix[] | undefined = att.sheets
 
-  if (!matrix && att.buffer) {
+  if (!sheets && att.matrix) {
+    sheets = [{ sheetName: att.sheetName ?? 'Sheet1', matrix: att.matrix }]
+  }
+
+  if (!sheets && att.buffer) {
     const name = att.fileName.toLowerCase()
     if (name.endsWith('.csv') || name.endsWith('.tsv')) {
       const text = new TextDecoder('utf-8').decode(att.buffer)
-      matrix = matrixFromCsv(text)
-      sheetName = 'CSV'
+      sheets = [{ sheetName: 'CSV', matrix: matrixFromCsv(text) }]
     } else {
-      const parsed = await matrixFromXlsx(att.buffer)
-      matrix = parsed.matrix
-      sheetName = parsed.sheetName
+      sheets = await sheetsFromXlsx(att.buffer)
     }
   }
 
-  if (!matrix) {
-    const sample = sampleSalesMatrix()
-    matrix = sample.matrix
-    sheetName = sample.sheetName
+  if (!sheets || !sheets.length) {
+    const sample = sampleWorkbookSheets()
+    sheets = sample.sheets
   }
 
-  const profile = profileMatrix(sheetName, matrix)
-  const plan = planGenerativeUi(profile)
-  return { fileName: att.fileName, sheetName, plan }
+  const sql = await analyzeSheetsWithSql(sheets)
+  const primaryProfile = sql.profiles[0] ?? {
+    sheetName: sheets[0].sheetName,
+    rowCount: 0,
+    columnCount: 0,
+    columns: [],
+    previewRows: [],
+  }
+
+  const plan: ExcelAnalysisPlan = {
+    profile: primaryProfile,
+    blocks: sql.blocks,
+    factSheet: sql.factSheet,
+  }
+
+  return {
+    fileName: att.fileName,
+    sheetName: primaryProfile.sheetName,
+    plan,
+    sql,
+  }
 }
 
 export function loadSampleAttachment(): ExcelAttachment {
-  const sample = sampleSalesMatrix()
+  const sample = sampleWorkbookSheets()
   return {
     fileName: sample.fileName,
-    sheetName: sample.sheetName,
-    matrix: sample.matrix,
+    sheets: sample.sheets,
+    sheetName: sample.sheets[0]?.sheetName,
   }
 }

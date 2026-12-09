@@ -39,9 +39,9 @@ export function buildOpenUiLang(args: {
   const lines: string[] = []
   const rootChildren: string[] = ['hdrCard', 'tags']
 
-  lines.push(`hdr = CardHeader(${q(args.fileName + ' 图文分析')}, ${q('ExcelJS / Papa Parse 解析 · OpenUI Generative UI（MIT）')})`)
+  lines.push(`hdr = CardHeader(${q(args.fileName + ' 图文分析')}, ${q('工作表 → sql.js(SQLite) → SQL → OpenUI（MIT）')})`)
   lines.push(`hdrCard = Card([hdr])`)
-  lines.push(`tags = TagBlock([${['Excel', 'OpenUI', 'Decision Offloading'].map(q).join(', ')}], "sm")`)
+  lines.push(`tags = TagBlock([${['Excel', 'SQLite', 'sql.js', 'OpenUI'].map(q).join(', ')}], "sm")`)
 
   let bi = 0
   for (const block of args.blocks) {

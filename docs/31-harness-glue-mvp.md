@@ -12,9 +12,9 @@ Demo 导航：**Harness Glue**（`#harness-glue`）
 | 能力 | 选用 | License | 说明 |
 |------|------|---------|------|
 | **Generative UI（整体方案）** | [OpenUI](https://github.com/thesysdev/openui) `@openuidev/browser-bundle` | MIT | 官方 browser-bundle（`Renderer` + chat component library）。Excel Skill 只**确定性写出 OpenUI Lang**，经 CDN 在 artifact iframe 中渲染；**不**把 OpenUI React 栈打进 Vite（避免 Vercel OOM） |
-| `.xlsx` 解析 | [ExcelJS](https://github.com/exceljs/exceljs) | MIT | 读取**全部工作表** |
+| `.xlsx` 解析 | [ExcelJS](https://github.com/exceljs/exceljs)（CDN ESM） | MIT | 读取**全部工作表**；运行时 CDN，不打进 Vite |
 | CSV 解析 | [Papa Parse](https://github.com/mholt/PapaParse) | MIT | 标准 CSV 解析 |
-| **SQL 分析** | [sql.js](https://github.com/sql-js/sql.js) | MIT | 每张工作表 → SQLite 表；KPI / GROUP BY / 跨表 JOIN 用真 SQL |
+| **SQL 分析** | [sql.js](https://github.com/sql-js/sql.js)（CDN WASM） | MIT | 每张工作表 → SQLite 表；KPI / GROUP BY / 跨表 JOIN 用真 SQL |
 | UI / SSE | `@meso.ai/ui` / `@meso.ai/types` | 本仓库 | 消息列表、artifact 右栏、协议状态机 |
 
 > 曾手写 HTML + Chart.js 看板；按「有整体方案就借用」改为直接接入 OpenUI。

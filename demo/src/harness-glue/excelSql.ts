@@ -135,17 +135,12 @@ function queryObjects(db: Database, sql: string): Record<string, unknown>[] {
   })
 }
 
-async function loadSqlJsWasm(): Promise<ArrayBuffer> {
-  // fetch works in browser and Node ≥18; avoids bundling .wasm / node:fs into Vite
-  const cdn = 'https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm.wasm'
-  const res = await fetch(cdn)
-  if (!res.ok) throw new Error(`Failed to load sql.js wasm: ${res.status}`)
-  return res.arrayBuffer()
-}
-
 async function openSqlite(): Promise<Database> {
+  // Glue JS from package (small); wasm fetched from CDN so Vite does not emit .wasm assets
   const initSqlJs = (await import('sql.js')).default
-  const SQL = await initSqlJs({ wasmBinary: await loadSqlJsWasm() })
+  const wasmRes = await fetch('https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm.wasm')
+  if (!wasmRes.ok) throw new Error(`Failed to load sql.js wasm: ${wasmRes.status}`)
+  const SQL = await initSqlJs({ wasmBinary: await wasmRes.arrayBuffer() })
   return new SQL.Database()
 }
 

@@ -1,6 +1,6 @@
 /**
  * Spreadsheet I/O — reuse mature MIT libraries, do not reimplement parsers.
- *   - ExcelJS (MIT): .xlsx read (all worksheets)
+ *   - ExcelJS (MIT): .xlsx read (all worksheets) via CDN ESM — keep Vite/Vercel graph light
  *   - Papa Parse (MIT): CSV
  *   - sql.js (MIT): SQLite analysis — see excelSql.ts
  */
@@ -8,6 +8,8 @@ import Papa from 'papaparse'
 import { analyzeSheetsWithSql, sampleWorkbookSheets } from './excelSql'
 import type { SheetMatrix, SqlAnalysisResult } from './excelSql'
 import type { ExcelAnalysisPlan } from './excelSkill'
+
+const EXCELJS_CDN = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/+esm'
 
 export interface ExcelAttachment {
   fileName: string
@@ -26,6 +28,28 @@ export interface ParsedExcel {
   sql: SqlAnalysisResult
 }
 
+type ExcelJsWorkbook = {
+  xlsx: { load: (data: ArrayBuffer) => Promise<unknown> }
+  worksheets: Array<{
+    name: string
+    columnCount: number
+    eachRow: (
+      opts: { includeEmpty: boolean },
+      cb: (row: { cellCount: number; getCell: (c: number) => { value: unknown } }) => void,
+    ) => void
+  }>
+}
+
+type ExcelJsModule = { Workbook: new () => ExcelJsWorkbook }
+
+async function loadExcelJs(): Promise<ExcelJsModule> {
+  // Runtime CDN — do not add exceljs to package.json (avoids ~1MB Vite chunk / Vercel OOM)
+  const mod = (await import(/* @vite-ignore */ EXCELJS_CDN)) as {
+    default?: ExcelJsModule
+  } & ExcelJsModule
+  return mod.default ?? mod
+}
+
 function cellToPrimitive(value: unknown): unknown {
   if (value == null) return null
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value
@@ -40,13 +64,13 @@ function cellToPrimitive(value: unknown): unknown {
 }
 
 async function sheetsFromXlsx(buffer: ArrayBuffer): Promise<SheetMatrix[]> {
-  const ExcelJS = (await import('exceljs')).default
+  const ExcelJS = await loadExcelJs()
   const wb = new ExcelJS.Workbook()
-  await wb.xlsx.load(buffer as never)
+  await wb.xlsx.load(buffer)
   const out: SheetMatrix[] = []
   for (const sheet of wb.worksheets) {
     const matrix: unknown[][] = []
-    sheet.eachRow({ includeEmpty: false }, (row) => {
+    sheet.eachRow({ includeEmpty: false }, row => {
       const cells: unknown[] = []
       const max = Math.max(row.cellCount, sheet.columnCount || 0)
       for (let c = 1; c <= max; c++) {

@@ -1,4 +1,7 @@
 {
+  "env": {
+    "ENABLE_EXPERIMENTAL_COREPACK": "1"
+  },
   "installCommand": "sh scripts/vercel-install.sh",
   "buildCommand": "export PATH=\"$HOME/bin:$PATH\" && export NODE_OPTIONS=--max-old-space-size=8192 && pnpm --filter @meso.ai/types run build && pnpm --filter @meso.ai/ui run build && pnpm --filter @meso/demo run build",
   "outputDirectory": "demo/dist",

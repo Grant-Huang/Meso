@@ -11,16 +11,11 @@
   "dependencies": {
     "@meso.ai/types": "workspace:*",
     "@meso.ai/ui": "workspace:*",
-    "@openuidev/react-headless": "^0.20.3",
-    "@openuidev/react-lang": "^1.3.0",
-    "@openuidev/react-ui": "^0.20.3",
     "exceljs": "^4.4.0",
     "marked": "^12.0.0",
     "papaparse": "^5.7.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "zod": "^4.6.7",
-    "zustand": "^4.5.7"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/papaparse": "^5.5.2",

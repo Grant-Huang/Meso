@@ -5,6 +5,7 @@ export { buildEscalationPacket, formatEscalationMarkdown } from './escalation'
 export { runHarnessGlue, EXAMPLE_PROMPTS } from './orchestrator'
 export { parseExcelAttachment, loadSampleAttachment } from './excelParse'
 export { buildOpenUiLang, renderGenerativeUiMarkdown } from './generativeUi'
+export { wrapOpenUiLangAsHtml } from './openuiHtml'
 export type {
   RouteIntent,
   RouteDecision,

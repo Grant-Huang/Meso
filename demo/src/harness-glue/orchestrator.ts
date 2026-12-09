@@ -299,6 +299,7 @@ export async function runHarnessGlue(
     // Dynamic import keeps ExcelJS / Chart.js off the critical path for other demos
     const { loadSampleAttachment, parseExcelAttachment } = await import('./excelParse')
     const { buildOpenUiLang, renderGenerativeUiMarkdown } = await import('./generativeUi')
+    const { wrapOpenUiLangAsHtml } = await import('./openuiHtml')
 
     const attachment = opts.excel ?? loadSampleAttachment()
     fuse = bumpStep(fuse, 'excel_parse')
@@ -413,17 +414,27 @@ export async function runHarnessGlue(
       caption: gw.text,
     })
 
-    // Artifact payload is OpenUI Lang (not hand-rolled HTML)
+    // HTML wraps official OpenUI browser-bundle (CDN) — no Vite-bundled GenUI engine
+    const html = wrapOpenUiLangAsHtml({ fileName: parsed.fileName, openuiLang })
     emit(ev({
       type: 'artifact',
-      payload: { id: 'excel-genui', lang: 'openui', delta: openuiLang, done: true },
+      payload: { id: 'excel-genui', lang: 'html preview', delta: html, done: true },
+    }))
+    emit(ev({
+      type: 'artifact',
+      payload: {
+        id: 'excel-openui-lang',
+        lang: 'text',
+        delta: openuiLang,
+        done: true,
+      },
     }))
     emit(ev({
       type: 'artifact',
       payload: {
         id: 'excel-profile-md',
         lang: 'markdown',
-        delta: `### 表格画像\n\n\`\`\`\n${parsed.plan.factSheet}\n\`\`\`\n\n### OpenUI Lang（节选）\n\n\`\`\`\n${openuiLang.split('\n').slice(0, 12).join('\n')}\n…\n\`\`\`\n`,
+        delta: `### 表格画像\n\n\`\`\`\n${parsed.plan.factSheet}\n\`\`\`\n`,
         done: true,
       },
     }))
@@ -434,17 +445,17 @@ export async function runHarnessGlue(
         data: {
           framework: 'openui',
           license: 'MIT',
+          runtime: '@openuidev/browser-bundle',
           fileName: parsed.fileName,
           templates: parsed.plan.blocks.map(b => b.template),
           blockCount: parsed.plan.blocks.length,
-          openuiLang,
         },
       },
     }))
 
     await emitText(
       emit,
-      md + '\n\n右侧 **Excel 看板** 由 [OpenUI](https://openui.com)（MIT）`Renderer` + `openuiLibrary` 渲染；本 MVP 不自研 Generative UI 引擎。',
+      md + '\n\n右侧 **Excel 看板** 由 [OpenUI](https://openui.com) `browser-bundle`（MIT）渲染；本 MVP 不自研 Generative UI 引擎。',
     )
   } else if (route.intent === 'skill_news') {
     emit(ev({

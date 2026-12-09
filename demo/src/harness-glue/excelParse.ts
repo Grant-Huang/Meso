@@ -3,7 +3,6 @@
  *   - ExcelJS (MIT): .xlsx / .xls read
  *   - Papa Parse (MIT): CSV
  */
-import ExcelJS from 'exceljs'
 import Papa from 'papaparse'
 import { planGenerativeUi, profileMatrix, sampleSalesMatrix } from './excelSkill'
 import type { ExcelAnalysisPlan } from './excelSkill'
@@ -21,7 +20,7 @@ export interface ParsedExcel {
   plan: ExcelAnalysisPlan
 }
 
-function cellToPrimitive(value: ExcelJS.CellValue): unknown {
+function cellToPrimitive(value: unknown): unknown {
   if (value == null) return null
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value
   if (value instanceof Date) return value.toISOString().slice(0, 10)
@@ -36,15 +35,17 @@ function cellToPrimitive(value: ExcelJS.CellValue): unknown {
 }
 
 async function matrixFromXlsx(buffer: ArrayBuffer): Promise<{ sheetName: string; matrix: unknown[][] }> {
+  // Dynamic import keeps ExcelJS out of the demo main chunk / Vercel memory budget
+  const ExcelJS = (await import('exceljs')).default
   const wb = new ExcelJS.Workbook()
-  await wb.xlsx.load(buffer)
+  // exceljs typings expect Node Buffer; ArrayBuffer works in browsers
+  await wb.xlsx.load(buffer as never)
   const sheet = wb.worksheets[0]
   if (!sheet) return { sheetName: 'Sheet1', matrix: [] }
 
   const matrix: unknown[][] = []
   sheet.eachRow({ includeEmpty: false }, (row) => {
     const cells: unknown[] = []
-    // row.cellCount can skip sparse leading empties — iterate by dimension
     const max = Math.max(row.cellCount, sheet.columnCount || 0)
     for (let c = 1; c <= max; c++) {
       cells.push(cellToPrimitive(row.getCell(c).value))

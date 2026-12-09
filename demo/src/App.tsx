@@ -24,7 +24,6 @@ import { FullStreamPage } from './pages/FullStreamPage'
 import { LeanManufacturingPage } from './pages/LeanManufacturingPage'
 import { ProcessTraceEnhancementsPage } from './pages/ProcessTraceEnhancementsPage'
 import { HarnessGluePage } from './pages/HarnessGluePage'
-import { OpenUiRenderer } from './components/OpenUiRenderer'
 
 type Page = 'full-stream' | 'lean' | 'streaming' | 'layout' | 'live-chat' | 'typography' | 'components' | 'memory' | 'plugin' | 'docgen' | 'workflow' | 'quickstart' | 'tools' | 'persona' | 'resources' | 'extension' | 'trace-enhancements' | 'harness-glue'
 
@@ -191,15 +190,12 @@ function AppShell() {
 
   // 右栏 artifact 面板：lean / harness-glue 等共享 artifacts
   const artifactTabs = useMemo(() => artifacts.map((art: SharedArtifact) => {
-    const isOpenUi = art.lang === 'openui'
     const { type, language } = langToArtifactType(art.lang)
     return {
       id: art.id,
       label: ARTIFACT_LABELS[art.id] ?? art.id,
       ready: !art.streaming,
-      content: isOpenUi ? (
-        <OpenUiRenderer response={art.content} isStreaming={!!art.streaming} />
-      ) : (
+      content: (
         <ArtifactPanel
           type={type}
           content={art.content}
@@ -207,11 +203,11 @@ function AppShell() {
           streaming={!!art.streaming}
           onCopy={content => navigator.clipboard.writeText(content).catch(() => {})}
           onDownload={content => {
-            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+            const blob = new Blob([content], { type: type === 'html' ? 'text/html' : 'text/plain;charset=utf-8' })
             const url = URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url
-            a.download = `${art.id}.${language || type}`
+            a.download = `${art.id}.${type === 'html' ? 'html' : (language || type)}`
             a.click()
             URL.revokeObjectURL(url)
           }}

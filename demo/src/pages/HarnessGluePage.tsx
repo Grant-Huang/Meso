@@ -4,8 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { marked } from 'marked'
 import { EXAMPLE_PROMPTS } from '../harness-glue/orchestrator'
 import { MODEL_POOL } from '../harness-glue/gateway'
-import { loadSampleAttachment } from '../harness-glue/excelParse'
+import { sampleSalesMatrix } from '../harness-glue/excelSkill'
 import type { ExcelAttachmentInput } from '../harness-glue/types'
+
+function loadSampleAttachment(): ExcelAttachmentInput {
+  const sample = sampleSalesMatrix()
+  return { fileName: sample.fileName, sheetName: sample.sheetName, matrix: sample.matrix }
+}
 import { useHarnessGlueStream } from '../hooks/useHarnessGlueStream'
 import { useArtifactContext, ARTIFACT_LABELS } from '../components/ArtifactContext'
 import type { SharedArtifact } from '../components/ArtifactContext'
@@ -143,7 +148,7 @@ function GenUiCard({ data }: { data: Record<string, unknown> }) {
       </div>
       已生成 OpenUI Lang · {String(data.blockCount)} 区块
       （{(data.templates as string[] | undefined)?.join(', ') ?? '—'}）
-      · 右侧「Excel 看板」由官方 <code>Renderer</code> + <code>openuiLibrary</code> 渲染
+      · 右侧看板经官方 <code>@openuidev/browser-bundle</code> 渲染
     </div>
   )
 }
@@ -348,7 +353,7 @@ export function HarnessGluePage() {
           renderMarkdown={renderMarkdown}
           renderExtension={renderExtension}
           simplify={{ verbosity }}
-          hiddenArtifactLangs={['openui', 'html preview']}
+          hiddenArtifactLangs={['html preview', 'text']}
           emptyStateAlign="top"
           emptyState={
             <div style={{ padding: '28px 20px', maxWidth: 640 }}>

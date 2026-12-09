@@ -499,7 +499,7 @@ export async function runHarnessGlue(
     await emitText(
       emit,
       md +
-        '\n\n数据路径：**全部工作表 → sql.js(SQLite) 表 → SQL 查询**；右侧看板由 [OpenUI](https://openui.com) browser-bundle 渲染。',
+        '\n\n数据路径：**全部工作表 → sql.js(SQLite) 表 → SQL 查询**；上方看板由 [OpenUI](https://openui.com) browser-bundle **嵌入本会话流**渲染。',
     )
   } else if (route.intent === 'skill_news') {
     emit(ev({

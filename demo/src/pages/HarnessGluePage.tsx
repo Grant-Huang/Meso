@@ -163,7 +163,7 @@ function GenUiCard({ data }: { data: Record<string, unknown> }) {
       </div>
       已生成 OpenUI Lang · {String(data.blockCount)} 区块
       （{(data.templates as string[] | undefined)?.join(', ') ?? '—'}）
-      · 右侧看板经官方 <code>@openuidev/browser-bundle</code> 渲染
+      · 看板已嵌入会话流（OpenUI browser-bundle）
     </div>
   )
 }
@@ -368,7 +368,7 @@ export function HarnessGluePage() {
           renderMarkdown={renderMarkdown}
           renderExtension={renderExtension}
           simplify={{ verbosity }}
-          hiddenArtifactLangs={['html preview', 'text']}
+          hiddenArtifactLangs={['text']}
           emptyStateAlign="top"
           emptyState={
             <div style={{ padding: '28px 20px', maxWidth: 640 }}>
@@ -376,8 +376,8 @@ export function HarnessGluePage() {
                 Excel 图文分析 · OpenUI + Harness Glue
               </div>
               <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.65, margin: '0 0 16px' }}>
-                上传 Excel/CSV，或加载示例销售表。表格用 ExcelJS / Papa Parse 解析；界面交给
-                {' '}<strong>OpenUI</strong>（MIT Generative UI）渲染，不自研图表/模板引擎。
+                上传 Excel/CSV，或加载示例销售表。表格用 ExcelJS / Papa Parse 解析；柱状图等看板由
+                {' '}<strong>OpenUI</strong>（MIT）直接嵌入会话流渲染，不自研图表引擎。
                 小模型只写解读文案（Decision Offloading）。
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>

@@ -140,7 +140,7 @@ export function renderGenerativeUiMarkdown(args: {
     '',
     args.caption,
     '',
-    `_界面由 [OpenUI](https://openui.com)（MIT）渲染；请查看右侧 **Excel 看板 (OpenUI)** 标签页中的柱状图 / 表格。_`,
+    `_界面由 [OpenUI](https://openui.com)（MIT）渲染；柱状图 / 表格已嵌入本条会话流。_`,
     '',
   ]
   for (const b of args.blocks) {

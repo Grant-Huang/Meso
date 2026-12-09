@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import dts from 'vite-plugin-dts'
 import { resolve } from 'path'
-import { copyFileSync } from 'fs'
+import { copyFileSync, mkdirSync } from 'fs'
 
 export default defineConfig({
   plugins: [
@@ -16,9 +16,11 @@ export default defineConfig({
     {
       name: 'copy-tokens',
       closeBundle() {
+        const distDir = resolve(__dirname, 'dist')
+        mkdirSync(distDir, { recursive: true })
         copyFileSync(
           resolve(__dirname, 'src/tokens.css'),
-          resolve(__dirname, 'dist/tokens.css'),
+          resolve(distDir, 'tokens.css'),
         )
       },
     },

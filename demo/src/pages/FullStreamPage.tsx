@@ -1,4 +1,5 @@
 import { MessageList, ChatComposer } from '@meso.ai/ui'
+import { renderMermaid } from '../lib/renderMermaid'
 import type { Message, ExtensionEvent } from '@meso.ai/ui'
 import { useState, useEffect } from 'react'
 import { useFullStream } from '../hooks/useFullStream'
@@ -317,6 +318,7 @@ export function FullStreamPage() {
             URL.revokeObjectURL(url)
           }}
           renderExtension={renderCitation}
+          renderMermaid={renderMermaid}
           simplify={{ verbosity }}
           emptyState={
             <div style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: '60px 32px' }}>

@@ -24,6 +24,7 @@ import { FullStreamPage } from './pages/FullStreamPage'
 import { LeanManufacturingPage } from './pages/LeanManufacturingPage'
 import { ProcessTraceEnhancementsPage } from './pages/ProcessTraceEnhancementsPage'
 import { HarnessGluePage } from './pages/HarnessGluePage'
+import { renderMermaid } from './lib/renderMermaid'
 
 type Page = 'full-stream' | 'lean' | 'streaming' | 'layout' | 'live-chat' | 'typography' | 'components' | 'memory' | 'plugin' | 'docgen' | 'workflow' | 'quickstart' | 'tools' | 'persona' | 'resources' | 'extension' | 'trace-enhancements' | 'harness-glue'
 
@@ -201,6 +202,7 @@ function AppShell() {
           content={art.content}
           language={language}
           streaming={!!art.streaming}
+          renderMermaid={renderMermaid}
           onCopy={content => navigator.clipboard.writeText(content).catch(() => {})}
           onDownload={content => {
             const blob = new Blob([content], { type: type === 'html' ? 'text/html' : 'text/plain;charset=utf-8' })

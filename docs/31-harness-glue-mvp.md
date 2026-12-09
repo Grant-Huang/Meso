@@ -16,6 +16,7 @@ Demo 导航：**Harness Glue**（`#harness-glue`）
 | CSV 解析 | [Papa Parse](https://github.com/mholt/PapaParse) | MIT | 标准 CSV 解析 |
 | **SQL 分析** | [sql.js](https://github.com/sql-js/sql.js)（CDN WASM） | MIT | 每张工作表 → SQLite 表；KPI / GROUP BY / 跨表 JOIN 用真 SQL |
 | UI / SSE | `@meso.ai/ui` / `@meso.ai/types` | 本仓库 | 消息列表、artifact 右栏、协议状态机 |
+| Mermaid 图 | [mermaid](https://github.com/mermaid-js/mermaid)（demo 动态 import） | MIT | `renderMermaid` → SVG；图表 Skill 的 `lang: mermaid` artifact 可预览 |
 
 > 曾手写 HTML + Chart.js 看板；按「有整体方案就借用」改为直接接入 OpenUI。
 
@@ -49,7 +50,10 @@ Demo 导航：**Harness Glue**（`#harness-glue`）
 3. **SQL 分析**：`SUM/AVG/MIN/MAX`、`GROUP BY`、可选跨表 `JOIN`（示例：销售明细 ⋈ 区域目标）  
 4. **Generative UI**：SQL 结果填入 OpenUI Lang（`BarChart` / `LineChart` / `Table` / `Card` / `Callout` / `TextContent`）  
 5. **渲染**：`@openuidev/browser-bundle`（CDN）→ `openuiChatLibrary`（**无 `Stack`**，布局用 `Card`）  
-6. **解读**：小模型只写 caption（不编造数值）；**看板以 `html preview` artifact 直接嵌入 blend 会话流**（右栏仍可同步打开）
+6. **解读**：小模型只写 caption（不编造数值）；**看板以 `html preview` artifact 直接嵌入 blend 会话流**（右栏仍可同步打开）  
+7. **样式**：OpenUI iframe 从宿主读取 Meso CSS token（正文 14px / line-height 1.65 / system-ui），与主会话气泡对齐
+
+新闻/图表 Skill 另发 `lang: mermaid` artifact；demo 通过 `demo/src/lib/renderMermaid.ts` 接入 Mermaid（首次调用再动态加载）。
 
 ## 目录
 
@@ -58,8 +62,9 @@ demo/src/harness-glue/
   intentRouter.ts / gateway.ts / fuse.ts / escalation.ts
   excelParse.ts / excelSkill.ts
   generativeUi.ts      # OpenUI Lang 填充（非自研引擎）
-  openuiHtml.ts        # browser-bundle HTML 壳
+  openuiHtml.ts        # browser-bundle HTML 壳（Meso 主题 token）
   orchestrator.ts
+demo/src/lib/renderMermaid.ts
 demo/src/pages/HarnessGluePage.tsx
 ```
 

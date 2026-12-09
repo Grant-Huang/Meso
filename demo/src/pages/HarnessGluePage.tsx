@@ -6,6 +6,7 @@ import { EXAMPLE_PROMPTS } from '../harness-glue/orchestrator'
 import { MODEL_POOL } from '../harness-glue/gateway'
 import { sampleWorkbookSheets } from '../harness-glue/excelSql'
 import type { ExcelAttachmentInput } from '../harness-glue/types'
+import { renderMermaid } from '../lib/renderMermaid'
 
 function loadSampleAttachment(): ExcelAttachmentInput {
   const sample = sampleWorkbookSheets()
@@ -366,6 +367,7 @@ export function HarnessGluePage() {
           messages={messages}
           streaming={state.status === 'streaming' ? state : undefined}
           renderMarkdown={renderMarkdown}
+          renderMermaid={renderMermaid}
           renderExtension={renderExtension}
           simplify={{ verbosity }}
           hiddenArtifactLangs={['text']}

@@ -8,6 +8,7 @@ import { useArtifactContext } from '../components/ArtifactContext'
 import type { SharedArtifact } from '../components/ArtifactContext'
 import { CheckIcon, AlertTriangleIcon, FactoryIcon } from '../components/Icons'
 import { marked } from 'marked'
+import { renderMermaid } from '../lib/renderMermaid'
 
 /**
  * Convert [[artifact:id|label]] tokens into clickable HTML links.
@@ -380,6 +381,7 @@ export function LeanManufacturingPage() {
           }}
           renderExtension={renderCitation}
           renderMarkdown={renderMarkdown}
+          renderMermaid={renderMermaid}
           simplify={{ verbosity }}
           emptyState={
             <div style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: '60px 32px' }}>

@@ -3,9 +3,12 @@
  *
  * Generative UI stack is OpenUI (MIT): https://github.com/thesysdev/openui
  * We do NOT invent a template/chart system — only deterministically fill
- * OpenUI Lang against openuiLibrary (Decision Offloading).
+ * OpenUI Lang against openuiChatLibrary (Decision Offloading).
  *
  * Spec: https://www.openui.com/docs/openui-lang
+ *
+ * Important: `@openuidev/browser-bundle` exposes `openuiChatLibrary`, which
+ * does NOT include `Stack`. Use `Card` for layout (it accepts Stack flex params).
  */
 
 import type { GenUiBlock } from './excelSkill'
@@ -29,7 +32,7 @@ function idOf(prefix: string, i: number): string {
 
 /**
  * Build OpenUI Lang from Excel analysis blocks + model caption.
- * Uses only components from `@openuidev/react-ui` openuiLibrary.
+ * Component set = openuiChatLibrary (browser-bundle).
  */
 export function buildOpenUiLang(args: {
   fileName: string
@@ -57,12 +60,12 @@ export function buildOpenUiLang(args: {
         lines.push(`${c} = Card([${h}, ${t}])`)
         kpiIds.push(c)
       })
-      const row = idOf('kpiRow', bi)
-      lines.push(`${row} = Stack([${kpiIds.join(', ')}], "row", 12, "stretch", "start", true)`)
+      // openuiChatLibrary Card catalog accepts ≤2 positional args (children, variant)
       const title = idOf('kpiTitle', bi)
       lines.push(`${title} = TextContent(${q(block.title)}, "small-heavy")`)
       const wrap = idOf('kpiWrap', bi)
-      lines.push(`${wrap} = Stack([${title}, ${row}], "column", 8)`)
+      // Chat Card catalog: children (+ optional sources[]) — do NOT pass variant string as 2nd arg
+      lines.push(`${wrap} = Card([${title}, ${kpiIds.join(', ')}])`)
       rootChildren.push(wrap)
     }
 
@@ -76,16 +79,13 @@ export function buildOpenUiLang(args: {
       const cardId = idOf('chartCard', bi)
       const headId = idOf('chartHead', bi)
       lines.push(`${seriesId} = Series(${q(seriesLabel)}, ${numArr(values)})`)
+      // Omit empty xLabel — empty string triggers OpenUI type-mismatch on optional fields
       if (block.template === 'category_bars') {
-        lines.push(
-          `${chartId} = BarChart(${strArr(labels)}, [${seriesId}], "grouped", ${q('')}, ${q(unit)}, 260)`,
-        )
+        lines.push(`${chartId} = BarChart(${strArr(labels)}, [${seriesId}], "grouped")`)
       } else {
-        lines.push(
-          `${chartId} = LineChart(${strArr(labels)}, [${seriesId}], "linear", ${q('')}, ${q(unit)}, 260)`,
-        )
+        lines.push(`${chartId} = LineChart(${strArr(labels)}, [${seriesId}], "linear")`)
       }
-      lines.push(`${headId} = CardHeader(${q(block.title)}, ${q('OpenUI Chart · 数值来自确定性 Skill')})`)
+      lines.push(`${headId} = CardHeader(${q(block.title)}, ${q('OpenUI Chart · 数值来自 SQL')})`)
       lines.push(`${cardId} = Card([${headId}, ${chartId}])`)
       rootChildren.push(cardId)
     }
@@ -119,9 +119,12 @@ export function buildOpenUiLang(args: {
     bi += 1
   }
 
-  lines.push(`insight = Callout("info", ${q('分析解读')}, ${q(args.caption)})`)
-  rootChildren.push('insight')
-  lines.push(`root = Stack([${rootChildren.join(', ')}], "column", 16)`)
+  // MarkDownRenderer is in openuiChatLibrary — renders caption as markdown
+  // TextContent supports markdown in openuiChatLibrary
+  lines.push(`mdInsight = TextContent(${q(`### 分析解读\n\n${args.caption}`)})`)
+  lines.push(`insight = Callout("info", ${q('Decision Offloading')}, ${q('数值来自 sql.js；解读文案由小模型填写。')})`)
+  rootChildren.push('mdInsight', 'insight')
+  lines.push(`root = Card([${rootChildren.join(', ')}])`)
 
   return lines.join('\n')
 }
@@ -137,7 +140,7 @@ export function renderGenerativeUiMarkdown(args: {
     '',
     args.caption,
     '',
-    `_界面由 [OpenUI](https://openui.com)（MIT）渲染；下方 / 右侧为 Generative UI 看板。_`,
+    `_界面由 [OpenUI](https://openui.com)（MIT）渲染；请查看右侧 **Excel 看板 (OpenUI)** 标签页中的柱状图 / 表格。_`,
     '',
   ]
   for (const b of args.blocks) {
@@ -163,6 +166,5 @@ export function renderGenerativeUiHtml(args: {
   blocks: GenUiBlock[]
   caption: string
 }): string {
-  // No longer emit custom HTML; OpenUI Lang is the artifact payload.
   return buildOpenUiLang(args)
 }

@@ -265,7 +265,15 @@ function q({
       ] }) })
     ] }),
     /* @__PURE__ */ a("div", { className: "meso-artifact__body", children: [
-      u === "html" && /* @__PURE__ */ t("iframe", { className: "meso-artifact__preview", srcDoc: r, sandbox: "allow-scripts", title: "HTML 预览" }),
+      u === "html" && /* @__PURE__ */ t(
+        "iframe",
+        {
+          className: "meso-artifact__preview",
+          srcDoc: r,
+          sandbox: "allow-scripts allow-same-origin",
+          title: "HTML 预览"
+        }
+      ),
       u === "mermaid" && /* @__PURE__ */ a(A, { children: [
         n && /* @__PURE__ */ a("pre", { className: "meso-artifact__code", children: [
           /* @__PURE__ */ t("code", { children: r }),

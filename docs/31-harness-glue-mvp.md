@@ -47,9 +47,9 @@ Demo 导航：**Harness Glue**（`#harness-glue`）
 1. **解析**：ExcelJS 读出**所有 sheet**（CSV → 单表）  
 2. **入库**：sql.js 为每张 sheet `CREATE TABLE` + `INSERT`  
 3. **SQL 分析**：`SUM/AVG/MIN/MAX`、`GROUP BY`、可选跨表 `JOIN`（示例：销售明细 ⋈ 区域目标）  
-4. **Generative UI**：SQL 结果填入 OpenUI Lang（`BarChart` / `LineChart` / `Table` / `Card` / `Callout`）  
-5. **渲染**：`@openuidev/browser-bundle`（CDN）  
-6. **解读**：小模型只写 caption（不编造数值）
+4. **Generative UI**：SQL 结果填入 OpenUI Lang（`BarChart` / `LineChart` / `Table` / `Card` / `Callout` / `TextContent`）  
+5. **渲染**：`@openuidev/browser-bundle`（CDN）→ `openuiChatLibrary`（**无 `Stack`**，布局用 `Card`）  
+6. **解读**：小模型只写 caption（不编造数值）；看板在右栏 **Excel 看板 (OpenUI)** 标签页
 
 ## 目录
 

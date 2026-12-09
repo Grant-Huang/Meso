@@ -51,17 +51,25 @@ export function wrapOpenUiLangAsHtml(args: {
   (function () {
     var response = ${payload};
     var root = document.getElementById('root');
+    function fail(msg) {
+      root.innerHTML = '<div class="meso-openui-fallback"></div><pre class="meso-openui-fallback" style="white-space:pre-wrap;font-size:11px;opacity:.75;margin-top:8px"></pre>';
+      root.querySelector('div').textContent = msg;
+      root.querySelector('pre').textContent = String(response).slice(0, 1600);
+    }
     if (!window.__OpenUI) {
-      root.innerHTML = '<div class="meso-openui-fallback">无法加载 OpenUI browser-bundle（CDN）。请检查网络后重试。<pre style="white-space:pre-wrap;font-size:11px;opacity:.7"></pre></div>';
-      root.querySelector('pre').textContent = response.slice(0, 1200);
+      fail('无法加载 OpenUI browser-bundle（CDN）。请检查网络后重试。');
       return;
     }
-    var React = window.__OpenUI.React;
-    var createRoot = window.__OpenUI.createRoot;
-    var Renderer = window.__OpenUI.Renderer;
-    var library = window.__OpenUI.openuiChatLibrary;
-    root.innerHTML = '';
-    createRoot(root).render(React.createElement(Renderer, { response: response, library: library }));
+    try {
+      var React = window.__OpenUI.React;
+      var createRoot = window.__OpenUI.createRoot;
+      var Renderer = window.__OpenUI.Renderer;
+      var library = window.__OpenUI.openuiChatLibrary;
+      root.innerHTML = '';
+      createRoot(root).render(React.createElement(Renderer, { response: response, library: library }));
+    } catch (err) {
+      fail('OpenUI Renderer 失败: ' + (err && err.message ? err.message : String(err)));
+    }
   })();
   <\/script>
 </body>

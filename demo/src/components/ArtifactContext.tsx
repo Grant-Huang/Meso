@@ -61,4 +61,11 @@ export const ARTIFACT_LABELS: Record<string, string> = {
   report: '诊断报告',
   'oee-table': 'OEE 明细',
   dashboard: 'OEE 看板',
+  'excel-genui': 'Excel 看板',
+  'excel-profile-md': '表格画像',
+  'opencode-handoff': 'OpenCode 交接包',
+  'news-hits': '新闻命中',
+  'chart-table': '图表数据',
+  'chart-mermaid': 'Mermaid 图',
+  'code-focus': '代码片段',
 }

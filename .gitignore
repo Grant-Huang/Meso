@@ -16,3 +16,4 @@ packages/*/vite.config.ts.timestamp-*.mjs
 .env
 .env.*
 !.env.example
+.vercel

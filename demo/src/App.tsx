@@ -23,8 +23,10 @@ import ExtensionPage from './pages/ExtensionPage'
 import { FullStreamPage } from './pages/FullStreamPage'
 import { LeanManufacturingPage } from './pages/LeanManufacturingPage'
 import { ProcessTraceEnhancementsPage } from './pages/ProcessTraceEnhancementsPage'
+import { HarnessGluePage } from './pages/HarnessGluePage'
+import { renderMermaid } from './lib/renderMermaid'
 
-type Page = 'full-stream' | 'lean' | 'streaming' | 'layout' | 'live-chat' | 'typography' | 'components' | 'memory' | 'plugin' | 'docgen' | 'workflow' | 'quickstart' | 'tools' | 'persona' | 'resources' | 'extension' | 'trace-enhancements'
+type Page = 'full-stream' | 'lean' | 'streaming' | 'layout' | 'live-chat' | 'typography' | 'components' | 'memory' | 'plugin' | 'docgen' | 'workflow' | 'quickstart' | 'tools' | 'persona' | 'resources' | 'extension' | 'trace-enhancements' | 'harness-glue'
 
 function langToArtifactType(lang: string): { type: ArtifactType; language?: string } {
   if (lang === 'html' || lang === 'html preview') return { type: 'html' }
@@ -34,7 +36,7 @@ function langToArtifactType(lang: string): { type: ArtifactType; language?: stri
   return { type: 'code', language: lang }
 }
 
-const ALL_PAGES = new Set<Page>(['full-stream', 'lean', 'streaming', 'layout', 'live-chat', 'typography', 'components', 'memory', 'plugin', 'docgen', 'workflow', 'quickstart', 'tools', 'persona', 'resources', 'extension', 'trace-enhancements'])
+const ALL_PAGES = new Set<Page>(['full-stream', 'lean', 'streaming', 'layout', 'live-chat', 'typography', 'components', 'memory', 'plugin', 'docgen', 'workflow', 'quickstart', 'tools', 'persona', 'resources', 'extension', 'trace-enhancements', 'harness-glue'])
 
 const PAGE_SESSIONS: Record<Page, Session[]> = {
   'full-stream': [{ id: 'full-1', title: '深度研究', lastTime: '今天' }],
@@ -61,6 +63,10 @@ const PAGE_SESSIONS: Record<Page, Session[]> = {
   resources: [{ id: 'res-1', title: 'MCP 资源读取', lastTime: '今天' }],
   extension: [{ id: 'ext-1', title: 'Extension Events', lastTime: '今天' }],
   'trace-enhancements': [{ id: 'trace-1', title: '流式 UI 增强', lastTime: '今天' }],
+  'harness-glue': [
+    { id: 'glue-1', title: 'Excel 图文分析', lastTime: '今天' },
+    { id: 'glue-2', title: '薄编排 / 升级桥', lastTime: '今天' },
+  ],
 }
 
 const PAGE_TITLES: Record<Page, string> = {
@@ -81,6 +87,7 @@ const PAGE_TITLES: Record<Page, string> = {
   resources: 'MCP Resource Reads',
   extension: 'Extension Events',
   'trace-enhancements': '流式 UI 增强',
+  'harness-glue': 'Harness Glue · Excel GenUI',
 }
 
 // SVG icons
@@ -102,6 +109,7 @@ const Icons = {
   resources: <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 2h7l3 3v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M10 2v4h4" opacity=".6"/><line x1="5" y1="8" x2="11" y2="8" opacity=".7"/><line x1="5" y1="11" x2="9" y2="11" opacity=".7"/></svg>,
   extension: <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2" opacity=".6"/><rect x="2" y="9" width="5" height="5" rx="1.2" opacity=".6"/><path d="M9 11.5h4M11 9.5v4" strokeWidth="1.8"/></svg>,
   traceEnhancements: <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="2" y1="8" x2="14" y2="8"/><circle cx="4" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="12" cy="8" r="1.5"/></svg>,
+  harnessGlue: <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><path d="M4.5 10v1.5A1.5 1.5 0 0 0 6 13h4a1.5 1.5 0 0 0 1.5-1.5V10"/><path d="M7 7.5v2M9 7.5v2"/></svg>,
 }
 
 function getPageFromHash(): Page {
@@ -175,12 +183,13 @@ function AppShell() {
     { id: 'resources',   label: 'MCP 资源',   icon: Icons.resources,   active: page === 'resources',   onClick: () => navigate('resources') },
     { id: 'extension',   label: 'Extension',  icon: Icons.extension,   active: page === 'extension',   onClick: () => navigate('extension') },
     { id: 'trace-enhancements', label: '流式UI增强', icon: Icons.traceEnhancements, active: page === 'trace-enhancements', onClick: () => navigate('trace-enhancements') },
+    { id: 'harness-glue', label: 'Harness Glue', icon: Icons.harnessGlue, active: page === 'harness-glue', onClick: () => navigate('harness-glue') },
   ]
 
   // Static showcase pages don't need a session column "new" button
   const isStaticPage = ['layout', 'typography', 'components', 'memory', 'plugin', 'docgen', 'workflow', 'quickstart', 'tools', 'persona', 'resources', 'extension', 'trace-enhancements'].includes(page)
 
-  // 右栏 artifact 面板：仅 lean 页有共享 artifacts 时渲染
+  // 右栏 artifact 面板：lean / harness-glue 等共享 artifacts
   const artifactTabs = useMemo(() => artifacts.map((art: SharedArtifact) => {
     const { type, language } = langToArtifactType(art.lang)
     return {
@@ -193,13 +202,14 @@ function AppShell() {
           content={art.content}
           language={language}
           streaming={!!art.streaming}
+          renderMermaid={renderMermaid}
           onCopy={content => navigator.clipboard.writeText(content).catch(() => {})}
           onDownload={content => {
-            const blob = new Blob([content], { type: 'text/html' })
+            const blob = new Blob([content], { type: type === 'html' ? 'text/html' : 'text/plain;charset=utf-8' })
             const url = URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url
-            a.download = `${art.id}.html`
+            a.download = `${art.id}.${type === 'html' ? 'html' : (language || type)}`
             a.click()
             URL.revokeObjectURL(url)
           }}
@@ -261,6 +271,7 @@ function AppShell() {
         {page === 'resources'  && <ResourcesPage />}
         {page === 'extension'  && <ExtensionPage />}
         {page === 'trace-enhancements' && <ProcessTraceEnhancementsPage />}
+        {page === 'harness-glue' && <HarnessGluePage key={activeSessionId} />}
       </ThreeColumnLayout>
     </div>
   )

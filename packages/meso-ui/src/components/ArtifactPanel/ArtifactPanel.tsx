@@ -143,8 +143,14 @@ export function ArtifactPanel({
       </div>
 
       <div className="meso-artifact__body">
+        {/* allow-same-origin: OpenUI charts need a readable document origin inside srcDoc */}
         {activeTab === 'html' && (
-          <iframe className="meso-artifact__preview" srcDoc={content} sandbox="allow-scripts" title="HTML 预览" />
+          <iframe
+            className="meso-artifact__preview"
+            srcDoc={content}
+            sandbox="allow-scripts allow-same-origin"
+            title="HTML 预览"
+          />
         )}
 
         {activeTab === 'mermaid' && (

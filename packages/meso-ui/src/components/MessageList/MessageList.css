@@ -134,10 +134,28 @@
   line-height: 1.5;
 }
 
-/* 制品在融合模式中间距 */
+/* 制品在融合模式中间距；HTML preview 需固定可视高度（height:100% 在流内会塌缩） */
 .meso-message-list--mode-blend .meso-event-artifact {
   margin: 8px 0;
   border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-light, rgba(0, 0, 0, 0.08));
+}
+
+.meso-message-list--mode-blend .meso-event-artifact .meso-artifact {
+  height: auto;
+  min-height: 0;
+  border-radius: 8px;
+}
+
+.meso-message-list--mode-blend .meso-event-artifact .meso-artifact__body {
+  flex: none;
+  height: min(72vh, 720px);
+}
+
+.meso-message-list--mode-blend .meso-event-artifact .meso-artifact__preview {
+  height: 100%;
+  min-height: 480px;
 }
 
 /* MCP 资源读取卡片在融合模式中的间距 */
